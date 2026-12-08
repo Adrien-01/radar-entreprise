@@ -5,7 +5,8 @@ import subprocess
 import sys
 import time
 from pathlib import Path
-
+import duckdb
+import streamlit as st
 import pandas as pd
 
 # resolution des imports
@@ -15,10 +16,6 @@ ROOT_DIR = CURRENT_DIR.parent if CURRENT_DIR.name == "src" else CURRENT_DIR
 for path in [str(ROOT_DIR), str(CURRENT_DIR)]:
     if path not in sys.path:
         sys.path.insert(0, path)
-
-import duckdb
-import streamlit as st
-
 try:
     from src.ingestion.fetch_api import ingest_siren_data_to_duckdb
 except ModuleNotFoundError:
@@ -67,6 +64,7 @@ st.markdown(f"""
         padding-right: 1.5rem !important;
         max-width: 1200px;
     }}
+    /* Barre fixe collée strictement en haut de la fenêtre */
     [data-testid="stHorizontalBlock"]:has(input[placeholder*="SIREN"]) {{
         position: fixed !important;
         top: 0 !important;
@@ -77,7 +75,7 @@ st.markdown(f"""
         background-color: rgba(11, 13, 14, 0.98) !important;
         backdrop-filter: blur(12px) !important;
         -webkit-backdrop-filter: blur(12px) !important;
-        padding: 10px 2rem !important;
+        padding: 8px 1.5rem !important;
         box-sizing: border-box !important;
         border-bottom: 1px solid #1e2924 !important;
         box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6) !important;
@@ -122,6 +120,26 @@ st.markdown(f"""
         border-color: #a3e635 !important;
         color: #a3e635 !important;
         box-shadow: 0 0 18px rgba(163, 230, 53, 0.25) !important;
+    }}
+    /* Style ultra-discret et compact pour les boutons d'exemples intégrés à gauche */
+    .sample-btn-col button {{
+        background-color: #0b0d0e !important;
+        color: #94a3b8 !important;
+        font-size: 0.72rem !important;
+        font-weight: 500 !important;
+        border: 1px solid #1e2924 !important;
+        border-radius: 6px !important;
+        padding: 0rem 0.4rem !important;
+        height: 38px !important;
+        min-height: 38px !important;
+        transition: all 0.2s ease !important;
+        width: 100% !important;
+    }}
+    .sample-btn-col button:hover {{
+        background-color: #121f1b !important;
+        border-color: #a3e635 !important;
+        color: #a3e635 !important;
+        box-shadow: 0 0 8px rgba(163, 230, 53, 0.15) !important;
     }}
     .header-container {{
         display: flex;
@@ -330,7 +348,7 @@ DB_PATH = DBT_PROJECT_DIR / "data" / "radar_entreprise.duckdb"
 
 DB_PATH.parent.mkdir(parents=True, exist_ok=True)
 
-
+#lancement du pipeline dbt
 def run_dbt_pipeline(siren: str) -> bool:
     try:
         dbt_executable = "dbt.exe" if os.name == "nt" else "dbt"
@@ -359,7 +377,7 @@ def run_dbt_pipeline(siren: str) -> bool:
         st.error(f"Erreur technique dbt : {error_msg}")
         return False
 
-
+#recuperation information duckdb
 def fetch_company_data_from_duckdb(siren: str) -> dict:
     with duckdb.connect(str(DB_PATH), read_only=True) as conn:
         count_result = conn.sql(
@@ -459,7 +477,7 @@ def fetch_company_data_from_duckdb(siren: str) -> dict:
 
     raise ValueError(f"Aucune donnee trouvee en base pour le SIREN : {siren}")
 
-# rendu des composants visuels
+# rendu des KPI's
 def render_kpi_cards(kpi_data: dict):
     col1, col2 = st.columns(2)
 
@@ -643,12 +661,11 @@ def render_kpi_cards(kpi_data: dict):
 
         st.markdown(card_html, unsafe_allow_html=True)
 
-
+# rendu des inicateurs de solidité et graphiques
 def render_predictive_score_card(kpi_data: dict):
     flag_bodacc = int(kpi_data.get("flag_bodacc") or 0)
     procedure_label = kpi_data.get("procedure_label", "")
 
-    # Si l'entreprise est en liquidation judiciaire, le score est directement à 0
     is_liquidation = flag_bodacc == 1 and ("liquidation" in procedure_label.lower())
 
     if is_liquidation:
@@ -733,12 +750,12 @@ def render_predictive_score_card(kpi_data: dict):
     """
     st.markdown(html_content, unsafe_allow_html=True)
 
+#visuel des infos sur l'entreprise
 def render_company_info(data: dict):
     flag_bodacc = int(data.get("flag_bodacc") or 0)
     procedure_label = data.get("procedure_label", "")
     statut = data.get("statut_administratif", "Actif")
 
-    # Correction de la cohérence : si un flag BODACC est actif (ex: liquidation), on l'affiche prioritairement
     if flag_bodacc == 1:
         statut_badge = f'<span class="badge-inactive">{procedure_label.upper()}</span>'
     else:
@@ -785,7 +802,22 @@ def render_company_info(data: dict):
 
 # programme principal streamlit
 def main():
-    col_input, col_btn = st.columns([10, 1], gap="small")
+    # Barre fixe unique regroupant les boutons d'exemples à gauche, le champ SIREN au milieu/large, et le bouton Recherche
+    col_ex1, col_ex2, col_input, col_btn = st.columns([1.1, 1.1, 7.8, 1.0], gap="small")
+
+    with col_ex1:
+        st.markdown('<div class="sample-btn-col">', unsafe_allow_html=True)
+        if st.button("Adaming", key="btn_adaming", help="Charger le SIREN 539869107", use_container_width=True):
+            st.session_state["last_siren"] = "539869107"
+            st.rerun()
+        st.markdown('</div>', unsafe_allow_html=True)
+
+    with col_ex2:
+        st.markdown('<div class="sample-btn-col">', unsafe_allow_html=True)
+        if st.button("Décathlon", key="btn_decathlon", help="Charger le SIREN 500569405", use_container_width=True):
+            st.session_state["last_siren"] = "500569405"
+            st.rerun()
+        st.markdown('</div>', unsafe_allow_html=True)
 
     def update_siren_from_input():
         val = st.session_state.get("input_siren_widget", "").strip()
@@ -836,7 +868,6 @@ def main():
         with col_back:
             if st.button("Retour", type="secondary", use_container_width=True, help="Retour a l'accueil"):
                 st.session_state["last_siren"] = ""
-                st.session_state["input_siren_widget"] = ""
                 st.rerun()
     else:
         st.markdown("""
@@ -913,7 +944,6 @@ def main():
                                 <span class="badge-dark" style="visibility: hidden;">SYNCHRO</span>
                             </div>
                             <div style="display: flex; align-items: center; justify-content: space-around; height: 130px; padding: 5px 0 0 0;">
-                                <!-- Camembert / Donut en CSS Conic Gradient -->
                                 <div style="
                                     width: 100px;
                                     height: 100px;
@@ -925,7 +955,6 @@ def main():
                                     box-shadow: 0 4px 12px rgba(0,0,0,0.4);
                                     position: relative;
                                 ">
-                                    <!-- Trou central pour effet Donut (optionnel, supprimez la div interne si vous voulez un camembert plein) -->
                                     <div style="
                                         width: 60px;
                                         height: 60px;
@@ -941,7 +970,6 @@ def main():
                                         {total_flux}
                                     </div>
                                 </div>
-                                <!-- Légende explicative -->
                                 <div style="display: flex; flex-direction: column; gap: 8px; font-size: 0.85rem;">
                                     <div style="display: flex; align-items: center; gap: 8px;">
                                         <span style="width: 12px; height: 12px; background: #a3e635; border-radius: 3px;"></span>
@@ -983,7 +1011,7 @@ def main():
             except Exception:  # noqa: BLE001
                 st.error(f"Erreur de recherche : Impossible de trouver ou de recuperer les donnees pour le SIREN `{target_siren}`...")
     else:
-        st.info("Entrez un numero SIREN ci-dessus et cliquez sur la loupe pour afficher le tableau de bord.")
+        st.info("Entrez un numero SIREN ci-dessus ou utilisez un exemple pour afficher le tableau de bord.")
 
 
 if __name__ == "__main__":

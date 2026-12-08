@@ -2,7 +2,7 @@ version: 2
 
 models:
   - name: int_entreprise_360
-    description: "Vue intermédiaire consolidée (360°) croisant Sirene, BODACC, BOAMP et données INSEE."
+    description: "Vue intermédiaire consolidée (360°) croisant Sirene, BODACC, données financières et données INSEE."
     columns:
       - name: siren
         description: "Identifiant unique de l'entreprise."
@@ -12,6 +12,26 @@ models:
       - name: raison_sociale
         description: "Raison sociale normalisée."
       - name: flag_bodacc
-        description: "Présence d'une procédure collective."
+        description: "Présence d'une procédure collective (0 ou 1)."
+      - name: procedure_label
+        description: "Libellé de la procédure BODACC détectée."
+      - name: mouvements_24m
+        description: "Nombre de mouvements BODACC sur les 24 derniers mois."
+      - name: sante_legale_label
+        description: "Étiquette de santé légale de l'entreprise (SAIN, EN VIGILANCE, CRITIQUE)."
+      - name: gouvernance_statut
+        description: "Statut de stabilité de la gouvernance (STABLE ou INSTABLE)."
+      - name: annee_exercice
+        description: "Année de l'exercice fiscal."
+      - name: chiffre_affaires
+        description: "Chiffre d'affaires de l'exercice."
+      - name: resultat_net
+        description: "Résultat net de l'exercice."
+      - name: marge_nette_pct
+        description: "Pourcentage de marge nette."
+      - name: nb_creations_12m
+        description: "Nombre de créations d'entreprises sur 12 mois sur le secteur/département."
+      - name: nb_fermetures_12m
+        description: "Nombre de fermetures d'entreprises sur 12 mois sur le secteur/département."
       - name: ratio_creation_fermeture
         description: "Tension sectorielle locale issue des données INSEE."
